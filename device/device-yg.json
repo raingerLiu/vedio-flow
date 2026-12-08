@@ -1,0 +1,144 @@
+{
+  "schema": "vedio-device/1",
+  "revision": "v0.1.0",
+  "device_name": "device-yg",
+  "collected_at": "2026-12-08T15:21:56+08:00",
+  "collection_method": "WSL2 内只读实测：lscpu/free/df/lsblk/ip/NVML/ffmpeg，基准见 bench；未读 Windows 硬件清单，未装额外工具。",
+  "scope": {
+    "included": ["影响剪辑、渲染、编码、对齐、配音前处理的本地硬件资源", "与上述资源直接相关的驱动与工具链版本"],
+    "excluded": ["与剪辑无关的外设与网络服务", "未实测的估算值与厂商宣传值", "公司内部项目数据"]
+  },
+  "host": {
+    "form_factor": "个人工作站，Windows 11 + WSL2 双环境；本项目在 WSL2 内运行",
+    "os": "WSL2 内核 6.18.54.1-microsoft-standard-WSL2",
+    "virtualization": "VT-x 已启用，nestedVirtualization=true",
+    "wsl_config": {
+      "source": "Windows 侧 .wslconfig（注释自述 Host: Intel i7-14700F, 20C/28T, 32GB RAM, 1TB NVMe）",
+      "memory": "24GB",
+      "processors": 24,
+      "swap": "16GB",
+      "autoMemoryReclaim": "gradual"
+    }
+  },
+  "cpu": {
+    "model": "Intel(R) Core(TM) i7-14700F",
+    "architecture": "x86_64",
+    "logical_cpu_wsl": 24,
+    "logical_cpu_physical": 28,
+    "cores_visible_wsl": 12,
+    "threads_per_core": 2,
+    "sockets": 1,
+    "numa_nodes": 1,
+    "l3_cache_mib": 33,
+    "nominal_clock_ghz": 2.112,
+    "core_layout": "8 个 P 核 + 12 个 E 核（据型号与 .wslconfig 注释；WSL 内无法区分 P/E 核编号）",
+    "cgroup_limits": {"cpu.max": "max（未限额）", "pids.max": "max"},
+    "single_core_bench": {"task": "3,000,000 次 math.sqrt 求和", "seconds": 0.141},
+    "all_core_bench": {
+      "task": "同型负载，1 进程/4 进程/8/12/24 进程并行",
+      "observed": "24 进程完成 12 倍单核工作量用时 0.278s，约为单核串行的 6.1 倍吞吐",
+      "note": "采样期间 load average 约 12，并行扩展低于线性，不视为 CPU 上限"
+    },
+    "editing_relevance": "Manim、HyperFrames 浏览器渲染、ffmpeg 软件编码、字幕与语音脚本预处理均为 CPU 负载"
+  },
+  "memory": {
+    "total_gib": 23.46,
+    "limit_from_config": "24GB",
+    "swap_total_gib": 16,
+    "swap_device": "/dev/sdc（交换分区，非文件）",
+    "available_gib_at_collect": 12,
+    "swappiness": 60,
+    "hugepages": "HugePages_Total=0，THP=madvise",
+    "editing_relevance": "并发渲染多路 1080p 或 HyperFrames 整篇渲染时，内存是首要比 CPU 更早成为瓶颈的资源"
+  },
+  "gpu": {
+    "model": "NVIDIA GeForce RTX 5060",
+    "passthrough": "/dev/dxg 存在，WSL 直通；驱动版本 610.62（Windows 侧显示驱动 32.0.16.1062）",
+    "vram_gib": 8.0,
+    "vram_used_gib_at_collect": 1.34,
+    "vram_free_gib_at_collect": 6.62,
+    "compute_capability": "12.0 (Blackwell)",
+    "power_limit_w": 145,
+    "idle_power_w": 11.5,
+    "idle_temp_c": 40,
+    "utilization_at_collect": 1,
+    "toolchain": {"libcuda": "WSL 提供", "nvcc": "未安装", "pytorch": "未安装", "runtime_cuda_version": "未安装 nvcc/CUDA 运行时，无法由 NVML 获取"},
+    "encoders": {
+      "h264_nvenc": "可用",
+      "hevc_nvenc": "可用",
+      "av1_nvenc": "不可用（No capable devices found，与 RTX 5060 规格一致）"
+    },
+    "decoders": {
+      "full_gpu_pipeline": "可用但不推荐：解码+cuda 缩放+编码 20s 1080p 用时 5.05s，纯 CPU 1.61s",
+      "hint": "帧生成画面源时 hwaccel 反而更慢；仅在纯转码、无画面生成时考虑"
+    },
+    "concurrency": "同一画质下最多实测 3 路 NVENC 编码并行成功；4 路并发编码 120s 产出用时 12.43s（x264 22.31s）",
+    "vram_caveat": "7~8 GiB 显存只够跑小模型或单路高清渲染，不适合本地大模型转写/生成；WSL 内显存上限为 8 GiB",
+    "editing_relevance": "GPU 只加速编码环节，不加速 DOM/SVG 绘制（HyperFrames）和 Manim 渲染"
+  },
+  "disk": {
+    "wsl_root": {"device": "/dev/sdd", "fs": "ext4", "size_gib": 1007, "used_gib": 304, "free_gib": 653},
+    "tmpfs_tmp": {"size_gib": 12, "free_gib": 11.6, "note": "内存盘，禁止放素材"},
+    "windows_c": {"size_gib": 934, "used_gib": 449, "free_gib": 485, "via": "/mnt/c（9p）"},
+    "io_bench": {
+      "wsl_ext4_write_2gib_wsync": "1.95s / 2 GiB（含 fdatasync，约 1.03 GiB/s）",
+      "wsl_ext4_read_2gib_without_drops": "1.77s / 2 GiB（受页缓存影响，偏高）",
+      "tmpfs_write_1gib": "0.49s / 1 GiB",
+      "note": "WSL 虚拟盘顺序吞吐约 1 GB/s；随机 I/O 与 Windows 侧 NVMe 原速未测（WSL 未透传物理盘型号）"
+    },
+    "editing_relevance": "653 GB 可存原始素材与中间文件；素材放 WSL 盘，不要放 tmpfs 或 /mnt/c"
+  },
+  "network": {
+    "nic": "eth0，虚拟链路速率 10 Gbps，NAT 模式",
+    "ip": "172.26.162.245/20",
+    "gateway": "172.26.160.1",
+    "loopback_services": ["127.0.0.1:18787 AI 网关", "127.0.0.1:8099 本会话 Web GUI"],
+    "editing_relevance": "上传成片或拉取素材的带宽受实际外网影响；不是剪辑瓶颈"
+  },
+  "toolchain": {
+    "node": "v24.22.1",
+    "npm": "11.19.1",
+    "pnpm": "12.15.0",
+    "python": "3.14.4",
+    "ffmpeg": "8.0.1-3ubuntu2",
+    "docker": "29.1.3",
+    "gcc": "15.2.0",
+    "make": "4.4.1",
+    "git": "2.53.0",
+    "missing": ["Chromium/Playwright 浏览器", "Manim（需 Python ≤3.13 的兼容环境）", "nvcc", "PyTorch", "whisper/语音识别"]
+  },
+  "benchmarks": {
+    "method": "本机实测，同一 1080p30 复杂画面素材（yuv420p）编码 30s，比较编码器与预设；结果受采样期间 CPU 负载（load≈12）影响，是下界参考，不是平台天花板",
+    "video_source": "合成 mandelbrot 画面，代表动画类高动态内容",
+    "encode_30s_1080p": [
+      {"encoder": "h264_nvenc", "preset": "p5", "seconds": 3.22},
+      {"encoder": "h264_nvenc", "preset": "p1", "seconds": 2.91},
+      {"encoder": "libx264", "preset": "medium", "seconds": 9.47},
+      {"encoder": "libx264", "preset": "ultrafast", "seconds": 2.59},
+      {"encoder": "hevc_nvenc", "preset": "p5", "seconds": 3.05},
+      {"encoder": "libx265", "preset": "medium", "seconds": 26.01}
+    ],
+    "throughput_ratio": "NVENC p5 约比 x264 medium 快 2.9 倍；与 x264 ultrafast 相当但不能同画质比较",
+    "4k_to_1080p_scale_encode": [
+      {"encoder": "h264_nvenc", "preset": "p5", "seconds": 4.16, "input_seconds": 15},
+      {"encoder": "libx264", "preset": "medium", "seconds": 7.02, "input_seconds": 15}
+    ],
+    "composite_source_speed": "若画面由 CPU 生成（ffmpeg 滤镜画 mandelbrot），60s 1080p 约 55~58s，此时 GPU 与 CPU 编码几乎无差别，瓶颈在帧生成，不在硬件编码器",
+    "concurrency": {"nvenc_4_parallel_120s_output": 12.43, "x264_4_parallel_120s_output": 22.31},
+    "not_tested": ["HyperFrames 实际 DOM 渲染速度（缺 Chromium）", "Manim 渲染速度", "真实人声转写与语速对齐", "随机读写 I/O"]
+  },
+  "recommendations": {
+    "export": ["默认 h264_nvenc -preset p5 -cq 20 -b:v 0（CRF 风格）", "需要兼容性时改用 libx264 -preset medium 作交付母版，NVENC 作快速预览"],
+    "rendering": ["优先 CPU 渲染静态画面与动画，导出阶段用 GPU 编码", "并发渲染数 ≤ 3 路 NVENC，更多路会因会话限制失败"],
+    "risk": ["WSL 中未安装 Chromium/Manim，渲染速度未知", "24 线程 CPU 常被其他任务占用（load 约 12），渲染排期需留余量", "本地 GPU 8 GiB 与 CUDA 12.0 仅适合 inference 小模型，不适合训练或大模型生成"],
+    "do_not": ["不要用 h264_nvenc 替代高质量母版", "不要期待 GPU 加速 HyperFrames/Manim 的帧生成", "不要把素材放在 /tmp（12 GiB 内存盘）或 /mnt/c（9p 跨文件系统慢）"]
+  },
+  "provenance": {
+    "sources": ["本机命令实测（详见 benches 与 collected_at）", "Windows 侧 .wslconfig 注释"],
+    "uncertainty": ["CPU 物理核数与主频为型号推断，WSL 不可见 P/E 核编号", "WSL 未透传物理 NVMe 型号与随机 I/O 指标", "CUDA 运行时版本需安装 nvcc 或 PyTorch 后才能读取"],
+    "refresh": "硬件、驱动或 WSL 配置变化时重新采集并升 revision"
+  },
+  "changelog": [
+    {"date": "2026-12-08", "revision": "v0.1.0", "note": "Added: 建立剪辑强相关硬件清单、基准与使用建议"}
+  ]
+}
